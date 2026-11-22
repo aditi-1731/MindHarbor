@@ -1,0 +1,41 @@
+from datetime import datetime
+from typing import Optional, List, Dict, Any
+from pydantic import BaseModel, Field
+
+
+class ChatMessageIn(BaseModel):
+    content: str = Field(min_length=1, max_length=3000)
+    session_id: Optional[int] = None
+
+
+class ChatMessageOut(BaseModel):
+    id: int
+    session_id: int
+    role: str
+    content: str
+    risk_level: str
+    is_crisis: bool
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class ChatSessionOut(BaseModel):
+    id: int
+    title: str
+    created_at: datetime
+    updated_at: datetime
+    messages: List[ChatMessageOut] = []
+
+    class Config:
+        from_attributes = True
+
+
+class ChatResponsePayload(BaseModel):
+    session_id: int
+    user_message: ChatMessageOut
+    companion_message: ChatMessageOut
+    is_crisis: bool
+    risk_level: str
+    escalation: Optional[Dict[str, Any]] = None
