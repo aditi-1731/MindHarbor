@@ -5,9 +5,7 @@ and graceful fallback.
 """
 
 import logging
-from typing import Optional, List, Dict
-from google import genai
-from google.genai import types
+from typing import Optional, List, Dict, Any
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -33,12 +31,20 @@ FALLBACK_REFLECTIVE_RESPONSES = [
 class GeminiCompanionService:
     def __init__(self):
         self.api_key = settings.GEMINI_API_KEY
-        self.client: Optional[genai.Client] = None
-        if self.api_key:
-            try:
-                self.client = genai.Client(api_key=self.api_key)
-            except Exception as e:
-                logger.warning(f"Could not initialize google-genai Client: {e}")
+        self._client: Optional[Any] = None
+
+    def _get_client(self) -> Optional[Any]:
+        """Lazily import and initialize the Gemini client on first call."""
+        if self._client is not None:
+            return self._client
+        if not self.api_key:
+            return None
+        try:
+            from google import genai
+            self._client = genai.Client(api_key=self.api_key)
+        except Exception as e:
+            logger.warning(f"Could not initialize google-genai Client: {e}")
+        return self._client
 
     def generate_reflection(
         self,
@@ -50,7 +56,8 @@ class GeminiCompanionService:
         Generates empathetic, non-clinical reflection response.
         Falls back to curated grounding reflection if API call encounters issues.
         """
-        if not self.client:
+        client = self._get_client()
+        if not client:
             return FALLBACK_REFLECTIVE_RESPONSES[0]
 
         try:
@@ -66,6 +73,8 @@ class GeminiCompanionService:
                 if history_lines else user_message
             )
 
+            from google.genai import types
+
             # Using modern google-genai SDK
             # Attempt with gemini-2.5-flash or gemini-2.0-flash
             models_to_try = [settings.GEMINI_MODEL, "gemini-2.0-flash", "gemini-1.5-flash"]
@@ -73,7 +82,7 @@ class GeminiCompanionService:
 
             for model_name in models_to_try:
                 try:
-                    response = self.client.models.generate_content(
+                    response = client.models.generate_content(
                         model=model_name,
                         contents=full_prompt,
                         config=types.GenerateContentConfig(

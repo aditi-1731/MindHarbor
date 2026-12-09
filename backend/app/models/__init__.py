@@ -4,6 +4,8 @@ from app.models.mood import MoodEntry
 from app.models.journal import JournalEntry
 from app.models.chat import ChatSession, ChatMessage
 from app.models.checkin import DailyCheckIn
+from app.models.safety_event import SafetyEvent
+from app.models.article import Article
 
 __all__ = [
     "Base",
@@ -13,4 +15,6 @@ __all__ = [
     "ChatSession",
     "ChatMessage",
     "DailyCheckIn",
+    "SafetyEvent",
+    "Article",
 ]

@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional, List, Dict, Any
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ChatMessageIn(BaseModel):
@@ -9,6 +9,8 @@ class ChatMessageIn(BaseModel):
 
 
 class ChatMessageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     session_id: int
     role: str
@@ -17,19 +19,15 @@ class ChatMessageOut(BaseModel):
     is_crisis: bool
     created_at: datetime
 
-    class Config:
-        from_attributes = True
-
 
 class ChatSessionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     title: str
     created_at: datetime
     updated_at: datetime
     messages: List[ChatMessageOut] = []
-
-    class Config:
-        from_attributes = True
 
 
 class ChatResponsePayload(BaseModel):

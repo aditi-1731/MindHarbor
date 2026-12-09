@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional, List, Dict
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class MoodCreate(BaseModel):
@@ -11,6 +11,8 @@ class MoodCreate(BaseModel):
 
 
 class MoodOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     user_id: int
     mood_score: int
@@ -18,9 +20,6 @@ class MoodOut(BaseModel):
     emotions: Optional[str] = None
     notes: Optional[str] = None
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 
 class MoodStats(BaseModel):

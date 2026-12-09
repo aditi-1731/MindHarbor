@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class JournalCreate(BaseModel):
@@ -17,6 +17,8 @@ class JournalUpdate(BaseModel):
 
 
 class JournalOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     user_id: int
     prompt_topic: Optional[str] = None
@@ -25,6 +27,3 @@ class JournalOut(BaseModel):
     mood_tag: Optional[str] = None
     created_at: datetime
     updated_at: datetime
-
-    class Config:
-        from_attributes = True

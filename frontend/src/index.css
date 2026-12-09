@@ -1,1 +1,48 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-harbor-bg: #f6f8f7;
+  --color-harbor-surface: #ffffff;
+  --color-harbor-ink: #1e2d2b;
+  --color-harbor-muted: #5b6e6b;
+  --color-harbor-teal: #2b7a78;
+  --color-harbor-teal-light: #def2f1;
+  --color-harbor-blue: #4a7c9b;
+  --color-harbor-lavender: #7c72a0;
+  --color-harbor-lavender-light: #eeecf6;
+  --color-harbor-sage: #5f8d7b;
+  --color-harbor-amber: #d9822b;
+  --color-harbor-crisis: #b91c1c;
+
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-[#f6f8f7] text-[#1e2d2b] dark:bg-[#0f171a] dark:text-[#e6efed] transition-colors duration-200;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-[#2b7a78] dark:outline-[#5eead4];
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
