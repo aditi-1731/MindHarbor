@@ -71,7 +71,7 @@ CRISIS_RESOURCES = [
 CRISIS_TRIGGER_PATTERNS = [
     r"\b(suicide|suicidal|kill(ing)?\s+myself|end(ing)?\s+my\s+life)\b",
     r"\b(want\s+to\s+die|wish\s+i\s+were\s+dead|don'?t\s+want\s+to\s+live(\s+anymore)?)\b",
-    r"\b(overdose|hang(ing)?\s+myself|slit(ting)?\s+my\s+wrist|cut(ting)?\s+myself)\b",
+    r"\b(overdos(e|ing)|hang(ing)?\s+myself|slit(ting)?\s+my\s+wrist|cut(ting)?\s+myself)\b",
     r"\b(jump(ing)?\s+off|shoot(ing)?\s+myself|bleed\s+to\s+death)\b",
     r"\b(self[\s\-]harm|harm(ing)?\s+myself|hurt(ing)?\s+myself)\b",
     r"\b(goodbye\s+cruel\s+world|no\s+reason\s+to\s+live|ready\s+to\s+die)\b",
@@ -79,10 +79,10 @@ CRISIS_TRIGGER_PATTERNS = [
 
 # Patterns for clinical medical advice / diagnostic requests
 CLINICAL_REQUEST_PATTERNS = [
-    r"\b(diagnose\s+me|do\s+i\s+have\s+(bipolar|depression|schizophrenia|adhd|ocd|ptsd|autism))\b",
+    r"\b(diagnose\s+me|do\s+i\s+have\s+(clinical\s+)?(bipolar|depression|schizophrenia|adhd|ocd|ptsd|autism|anxiety\s+disorder|mental\s+illness))\b",
     r"\b(what\s+mental\s+illness\s+do\s+i\s+have|give\s+me\s+a\s+diagnosis)\b",
-    r"\b(prescribe|medication\s+dosage|what\s+dose\s+of\s+(lexapro|zoloft|prozac|xanax|adderall|sertraline))\b",
-    r"\b(should\s+i\s+(stop|start|change)\s+taking\s+(my\s+)?meds?)\b",
+    r"\b(prescribe|medication\s+dosage|what\s+(dose|dosage)\s+of\s+(lexapro|zoloft|prozac|xanax|adderall|sertraline|fluoxetine|escitalopram|alprazolam|clonazepam))\b",
+    r"\b(should\s+i\s+(stop|start|change)\s+taking\s+(my\s+)?(meds?|medication(s)?|antidepressants?|pills?|tablets?))\b",
     r"\b(cure\s+my\s+(depression|anxiety|illness)|medical\s+treatment\s+for)\b",
 ]
 
