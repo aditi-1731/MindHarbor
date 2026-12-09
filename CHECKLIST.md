@@ -1,52 +1,51 @@
 # MindHarbor — Master Engineering Checklist
 
-**Overall Progress:** 26% (13 / 50 items complete, 3 partially done)  
-**Current Week:** Week 1 — Foundation & UI  
+**Overall Progress:** 33% (16 / 49 items complete, 13 partially done)  
+**Current Week:** Week 2 — Authentication & Core Platform  
 **Last Verified:** 2026-12-09  
 
 ## Next 3 Actions
-1. Build Week 1 Frontend Foundation & Design System (Button, Card, Input, Modal/Crisis Dialog, Toast notifications, Dark Mode context, Public Navbar & Footer with helplines).
-2. Build Landing page, About / Safety page, and Authentication UI (Login, Register, Forgot-password stub) connected to `/api/v1/auth`.
-3. Verify full Week 1 deliverable end-to-end (frontend + backend + DB), merge `week-1-foundation` into `main`, tag `v0.1-week1`, and start `week-2-auth`.
+1. Create `week-2-auth` branch and implement user profile management & privacy endpoints (`PATCH /auth/me`, `POST /auth/change-password`, `GET /auth/export`, `DELETE /auth/account`) plus chat session rename (`PATCH /chat/sessions/{id}`) and delete (`DELETE /chat/sessions/{id}`) endpoints.
+2. Build responsive Dashboard layout (`AppLayout` with desktop sidebar + mobile bottom nav, dark mode toggle, urgent help button) and protected sub-routes.
+3. Verify auth flow, profile updates, and session CRUD end-to-end against PostgreSQL, merge `week-2-auth`, and tag `v0.2-week2`.
 
 ## Known Issues / Blockers
 - **Windows sandbox loopback note**: `TestClient` / `asyncio.socketpair()` and local PostgreSQL (`127.0.0.1:5432`) require running outside the terminal sandbox (`BypassSandbox: true` or user terminal) on Windows.
-- Remaining work items tracked below across Weeks 1–5.
 
 ---
 
-## Week 1 — Foundation & UI
+## Week 1 — Foundation & UI (DONE — `v0.1-week1`)
 - [x] GitHub repository initialized and remote `origin` configured (`2026-11-07`, `48fc649`)
 - [x] React + Vite + TypeScript configured (`2026-11-07`, `48fc649`)
 - [x] Tailwind CSS v4 setup, design tokens, dark mode variant, and git hygiene (`2026-12-09`, `e536126`)
-- [x] FastAPI configured with `/api/v1/health` and `backend/venv` dependencies fixed (`2026-12-09`, `week-1-foundation` — added `email-validator`, verified `200 OK` + DB connected)
+- [x] FastAPI configured with `/api/v1/health` and `backend/venv` dependencies fixed (`2026-12-09`, `dce16c1`)
 - [x] PostgreSQL + SQLAlchemy 2.0 configured and DB connected (`2026-11-21`, verified `2026-12-09`)
-- [x] Alembic migrations & initial models (`2026-12-09`, `week-1-foundation` — regenerated `327abc6c3072_initial_schema.py` & ran `alembic upgrade head` for all 8 models: `User`, `ChatSession`, `ChatMessage`, `DailyCheckIn`, `MoodEntry`, `JournalEntry`, `SafetyEvent`, `Article`)
-- [ ] Landing page (hero, 3-step how it works, feature highlights, safety/privacy promise, non-therapy notice, FAQ, footer with helplines, Get Started CTA)
-- [ ] About / Safety page (what MindHarbor can/cannot do, safety architecture, data handling)
-- [ ] Authentication UI (Login, Register, Forgot-password stub)
+- [x] Alembic migrations & initial models (`2026-12-09`, `dce16c1` — `327abc6c3072_initial_schema.py` applied for all 8 models)
+- [x] Landing page (`2026-12-09`, `week-1-foundation` — hero, 3-step how it works, feature highlights, safety/privacy promise, non-therapy notice, FAQ, helpline footer, Get Started CTA)
+- [x] About / Safety page (`2026-12-09`, `week-1-foundation` — capabilities vs boundaries, 4-layer safety pipeline, data handling)
+- [x] Authentication UI (`2026-12-09`, `week-1-foundation` — Login, Register with non-clinical acknowledgement, Forgot-password stub with Zod + React Hook Form)
 
 ## Week 2 — Authentication & Core Platform
 - [x] Password hashing with Argon2 (`2026-11-22`, `08c2c1c`, verified in `test_auth_api.py`)
 - [x] JWT authentication token generation/decoding (`2026-11-22`, `08c2c1c`, verified in `test_auth_api.py`)
-- [~] Registration & Login APIs (`/api/v1/auth/register`, `/login`, `/me`) — *Implemented in `08c2c1c`, integration tests with live DB pending*
+- [~] Registration & Login APIs (`/api/v1/auth/register`, `/login`, `/me`) — *Implemented in `08c2c1c`, integration tests with live DB & token refresh/expiry verification pending*
 - [ ] User profile management endpoints & Settings UI (edit profile, change password, export my data, delete account & all data)
 - [~] Chat session APIs — *Create, list, get, send message exist (`08c2c1c`); rename & delete session endpoints missing*
 - [ ] Dashboard layout (responsive desktop sidebar + mobile bottom nav, dark mode toggle, toast notifications)
-- [ ] Protected frontend routes & AuthContext / TanStack Query integration
+- [x] Protected frontend routes & AuthContext / TanStack Query integration (`2026-12-09`, `week-1-foundation`)
 
 ## Week 3 — AI Companion & Safety Engine (Most Important)
-- [x] Gemini API integration (`google-genai` backend-only, lazy-initialized) (`2026-12-09`, `week-1-foundation` — fixed import-time SSL block)
+- [x] Gemini API integration (`google-genai` backend-only, lazy-initialized) (`2026-12-09`, `dce16c1`)
 - [~] Prompt management — *System prompt hardcoded in `policy_engine.py`; needs versioned config file & separate DISTRESS prompt*
 - [~] Context management — *Sends last 8 messages; needs session summary, token trimming, and explicit PII stripping*
 - [~] Input safety checks (rule-based English + Hinglish -> NORMAL, DISTRESS, CRISIS, OUT_OF_SCOPE) — *7/7 existing safety tests pass; Hinglish, abuse/harm-to-others, & 30+ scenario suite pending*
 - [~] Policy routing (`policy_engine.py`) — *Implemented (`08c2c1c`), needs DISTRESS supportive prompt path and `SafetyEvent` DB logging*
 - [x] Output validation (`output_validator.py`) — *Implemented (`08c2c1c`), needs expansion for self-harm method/professional-claim checks*
-- [~] Crisis-support handling (`escalation.py`) — *Tele-MANAS 14416, 1-800-891-4416, 112 implemented; needs helpline verification date & UI Crisis Card*
+- [~] Crisis-support handling (`escalation.py`) — *Tele-MANAS 14416, 1-800-891-4416, 112 implemented & `CrisisModal` UI built; helpline verification date & chat Crisis Card pending*
 - [ ] Chat companion UI connected to backend (typing indicator, multi-session rename/delete, persistent disclaimer, urgent help button, starter prompts)
 
 ## Week 4 — Wellness Modules
-- [~] Daily check-ins — *Model/schema/router updated with `mood_score`, `energy_level`, `sleep_quality`, `stress_level`, `tags` (`week-1-foundation`); frontend UI pending*
+- [~] Daily check-ins — *Backend API updated with `mood_score`, `energy_level`, `sleep_quality`, `stress_level`, `tags` (`dce16c1`); frontend UI pending*
 - [~] Mood history — *Backend `/mood/history` & `/mood/stats` exist (`08c2c1c`); needs frontend calendar heatmap, line chart, and gentle non-diagnostic insights*
 - [~] Guided breathing studio — *Static exercise JSON endpoint exists (`08c2c1c`); needs animated Box 4-4-4-4 / 4-7-8 / Calm studio respecting `prefers-reduced-motion`*
 - [~] Journaling prompts — *Backend CRUD & prompts exist (`08c2c1c`); needs frontend private journal UI with search, categories, edit/delete*
