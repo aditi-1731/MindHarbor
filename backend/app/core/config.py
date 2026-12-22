@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "MindHarbor"
     ENVIRONMENT: str = "development"
     DATABASE_URL: str
+    TEST_DATABASE_URL: str = ""
     FRONTEND_URL: str = "http://localhost:5173"
     
     # Gemini AI Configuration
