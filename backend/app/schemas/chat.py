@@ -3,6 +3,14 @@ from typing import Optional, List, Dict, Any
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class ChatSessionCreate(BaseModel):
+    title: Optional[str] = Field(default="Reflective Conversation", min_length=1, max_length=255)
+
+
+class ChatSessionRename(BaseModel):
+    title: str = Field(min_length=1, max_length=255)
+
+
 class ChatMessageIn(BaseModel):
     content: str = Field(min_length=1, max_length=3000)
     session_id: Optional[int] = None

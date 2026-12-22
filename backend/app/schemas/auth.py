@@ -14,6 +14,19 @@ class UserLogin(BaseModel):
     password: str
 
 
+class UserProfileUpdate(BaseModel):
+    full_name: Optional[str] = Field(default=None, min_length=1, max_length=100)
+
+
+class PasswordChangeRequest(BaseModel):
+    current_password: str = Field(min_length=1)
+    new_password: str = Field(min_length=8, description="New password must be at least 8 characters")
+
+
+class AccountDeleteRequest(BaseModel):
+    password: str = Field(min_length=1)
+
+
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
