@@ -5,10 +5,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
+from app import models  # noqa: F401 - Ensure all SQLAlchemy models are registered on Base.metadata
 from app.core.config import settings
 from app.database.session import Base, get_db
 from app.main import app
-import app.models  # noqa: F401 - Ensure all SQLAlchemy models are registered on Base.metadata
 
 
 def _validate_test_database_url() -> str:
