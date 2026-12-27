@@ -4,26 +4,25 @@
 **Last Verified:** 2026-12-27  
 
 ## Week 2: Authentication and core platform
-- [~] Register endpoint — *`POST /api/v1/auth/register` exists (`routers/auth.py`), but issues a 7-day token without HttpOnly refresh cookie, keeps DB logic in the router instead of `services/`, and has no HTTP tests.*
-- [~] Login endpoint — *`POST /api/v1/auth/login` exists (`routers/auth.py`), same gaps as register (no HttpOnly refresh cookie, no service layer, no HTTP tests).*
-- [ ] Refresh-token rotation (HttpOnly cookie, hashed in DB) — *Current `POST /api/v1/auth/refresh` only re-issues a Bearer token; no `refresh_tokens` DB model, no token hashing, no HttpOnly cookie, and no rotation/revocation.*
-- [ ] Logout — *No `POST /api/v1/auth/logout` endpoint yet to revoke refresh tokens and clear the cookie.*
-- [~] GET/PATCH/DELETE /users/me (delete cascades) — *Currently placed under `/api/v1/auth/me` (`GET`/`PATCH`) and `/api/v1/auth/account` (`DELETE`) instead of `/api/v1/users/me`; `User` relationships configure `cascade="all, delete-orphan"`, not yet HTTP-tested.*
+- [~] Register endpoint — *`POST /api/v1/auth/register` exists (`routers/auth.py`), but needs HttpOnly refresh cookie wiring, service layer, and HTTP tests (Step 3).*
+- [~] Login endpoint — *`POST /api/v1/auth/login` exists (`routers/auth.py`), same gaps as register (Step 3).*
+- [~] Refresh-token rotation (HttpOnly cookie, hashed in DB) — *`RefreshToken` model, Alembic migration `bf4fc2147b65` (upgrade/downgrade verified), `security.py` helpers (`JWT_SECRET_KEY` required ≥32 chars, 15-min access token), `token_service.py` with `with_for_update()` row lock & family reuse detection, and 5/5 unit/DB tests passing. Endpoint + HttpOnly cookie + 10s grace window coming in Step 3.*
+- [ ] Logout — *No `POST /api/v1/auth/logout` endpoint yet to revoke refresh tokens and clear the cookie (Step 3).*
+- [~] GET/PATCH/DELETE /users/me (delete cascades) — *Currently placed under `/api/v1/auth/me` (`GET`/`PATCH`) and `/api/v1/auth/account` (`DELETE`) instead of `/api/v1/users/me` (Step 3).*
 - [~] Chat session APIs (create, list, get, delete) with ownership checks — *Endpoints exist in `routers/chat.py` filtering by `current_user.id` (404 on mismatch), plus `PATCH`; DB logic lives in the router rather than `services/` and has no HTTP or cross-user authorization tests.*
-- [x] Separate test database (mindharbor_test) — *`conftest.py` validates `TEST_DATABASE_URL`, creates/drops tables per session with savepoint rollback per test; `test_health_check_endpoint` hits `/api/v1/health` against `mindharbor_test`. Verified 12/12 passing and `mindharbor_db` untouched.*
+- [x] Separate test database (mindharbor_test) — *`conftest.py` validates `TEST_DATABASE_URL`, creates/drops tables per session with savepoint rollback per test; `test_health_check_endpoint` hits `/api/v1/health` against `mindharbor_test`. Verified 17/17 passing and `mindharbor_db` untouched.*
 - [ ] HTTP auth tests
 - [ ] Authorization tests (user A cannot access user B's data)
 - [~] Frontend login and register connected to API — *`LoginPage.tsx` and `RegisterPage.tsx` exist and call `/auth/login` and `/auth/register`, but use `localStorage` tokens rather than the HttpOnly cookie refresh flow.*
 - [~] Auth context and protected routes — *`AuthContext.tsx` and `ProtectedRoute.tsx` exist (`week-1-foundation`), need update for in-memory 15-min access token + cookie refresh.*
 - [ ] Dashboard layout — *Only `DashboardStub.tsx` placeholder exists; responsive sidebar/bottom nav layout not started.*
 
-**Next up:** Step 2 — `RefreshToken` model + Alembic migration + `security.py` updates (15-min access token, opaque hashed refresh token in HttpOnly cookie, rotation helpers).
+**Next up:** Step 3 — Move profile endpoints to `/api/v1/users/me`, wire HttpOnly cookie refresh-token rotation (+ 10s grace window) into `/auth/register`, `/auth/login`, `/auth/refresh`, and add `POST /api/v1/auth/logout`.
 
 ---
 
 ## Known issues
-- `ACCESS_TOKEN_EXPIRE_MINUTES` in `backend/app/core/config.py` is set to `60 * 24 * 7` (7 days) instead of 15 minutes, and `JWT_SECRET_KEY` has a hardcoded fallback string.
-- `backend/.env.example` lists `DATABASE_URL` and `TEST_DATABASE_URL`, still missing `JWT_SECRET_KEY`, `GEMINI_API_KEY`, `FRONTEND_URL`.
+- `backend/.env.example` lists DB, JWT, Gemini, cookie, and CORS placeholders; ensure production deployments set `COOKIE_SECURE=true` and `COOKIE_SAMESITE=none`.
 - Business/DB logic in `routers/auth.py` and `routers/chat.py` sits directly inside route handlers instead of `app/services/`.
 - `SafetyEvent` table exists in DB (`327abc6c3072_initial_schema.py`), but `routers/chat.py` does not record `SafetyEvent` rows yet.
 - Frontend `src/services/api.ts` stores the access token in `localStorage` (`TOKEN_STORAGE_KEY`) instead of memory + HttpOnly refresh cookie.
