@@ -79,7 +79,12 @@ def verify_and_rotate_refresh_token(db: Session, raw_token: str) -> Tuple[str, R
         raise InvalidRefreshTokenError("Refresh token is missing.")
 
     token_hash = hash_token(raw_token)
-    row = db.query(RefreshToken).filter(RefreshToken.token_hash == token_hash).first()
+    row = (
+        db.query(RefreshToken)
+        .filter(RefreshToken.token_hash == token_hash)
+        .with_for_update()
+        .first()
+    )
     if row is None:
         raise InvalidRefreshTokenError("Invalid refresh token.")
 
