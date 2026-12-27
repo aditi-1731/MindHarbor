@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.database.session import get_db
 from app.safety.constants import NON_CLINICAL_DISCLAIMER
-from app.api.v1.routers import auth, chat, mood, journal, checkin, resources
+from app.api.v1.routers import auth, chat, checkin, journal, mood, resources, users
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -30,6 +30,7 @@ app.add_middleware(
 
 # Register modular API routers
 app.include_router(auth.router, prefix="/api/v1")
+app.include_router(users.router, prefix="/api/v1")
 app.include_router(chat.router, prefix="/api/v1")
 app.include_router(mood.router, prefix="/api/v1")
 app.include_router(journal.router, prefix="/api/v1")

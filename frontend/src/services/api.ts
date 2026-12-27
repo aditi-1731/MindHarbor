@@ -30,9 +30,7 @@ export interface UserProfile {
 export interface AuthTokenResponse {
   access_token: string;
   token_type: string;
-  user_id: number;
-  email: string;
-  full_name: string | null;
+  expires_in: number;
 }
 
 export interface HealthResponse {
@@ -47,7 +45,7 @@ export const authApi = {
     api.post<AuthTokenResponse>("/auth/register", data),
   login: (data: { email: string; password: string }) =>
     api.post<AuthTokenResponse>("/auth/login", data),
-  me: () => api.get<UserProfile>("/auth/me"),
+  me: () => api.get<UserProfile>("/users/me"),
 };
 
 export const healthApi = {

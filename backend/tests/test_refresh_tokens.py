@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 import pytest
 from sqlalchemy.orm import Session
 
@@ -9,6 +9,7 @@ from app.services.token_service import (
     InvalidRefreshTokenError,
     RefreshTokenReuseError,
     create_refresh_token,
+    revoke_refresh_token,
     verify_and_rotate_refresh_token,
 )
 
@@ -44,19 +45,23 @@ def test_create_and_rotate_refresh_token(db_session: Session):
     assert row_1.revoked_at is None
     assert row_1.replaced_by_id is None
 
-    raw_2, row_2 = verify_and_rotate_refresh_token(db_session, raw_1)
+    res_1 = verify_and_rotate_refresh_token(db_session, raw_1)
     db_session.refresh(row_1)
+    row_2 = db_session.query(RefreshToken).filter(RefreshToken.id == row_1.replaced_by_id).first()
 
-    assert raw_2 != raw_1
+    assert res_1.in_grace is False
+    assert res_1.user_id == user.id
+    assert res_1.new_raw_token is not None
+    assert res_1.new_raw_token != raw_1
+    assert row_2 is not None
     assert row_2.family_id == row_1.family_id
     assert row_1.revoked_at is not None
-    assert row_1.replaced_by_id == row_2.id
 
     # The newly rotated token must still work for another rotation
-    raw_3, row_3 = verify_and_rotate_refresh_token(db_session, raw_2)
-    assert raw_3 != raw_2
-    assert row_3.family_id == row_1.family_id
-    assert row_3.revoked_at is None
+    res_2 = verify_and_rotate_refresh_token(db_session, res_1.new_raw_token)
+    assert res_2.in_grace is False
+    assert res_2.new_raw_token is not None
+    assert res_2.new_raw_token != res_1.new_raw_token
 
 
 def test_expired_refresh_token_is_rejected(db_session: Session):
@@ -74,23 +79,78 @@ def test_expired_refresh_token_is_rejected(db_session: Session):
     assert row_expired.revoked_at is not None
 
 
-def test_reuse_of_revoked_token_revokes_entire_family(db_session: Session):
-    user = _make_user(db_session, "reuse@example.com")
+def test_within_grace_window_no_family_revocation(db_session: Session):
+    user = _make_user(db_session, "grace-ok@example.com")
     raw_1, row_1 = create_refresh_token(db_session, user.id)
-    raw_2, row_2 = verify_and_rotate_refresh_token(db_session, raw_1)
+    res_1 = verify_and_rotate_refresh_token(db_session, raw_1)
+    db_session.refresh(row_1)
+    row_2 = db_session.query(RefreshToken).filter(RefreshToken.id == row_1.replaced_by_id).first()
 
-    # Attacker or stale client replays the already-revoked raw_1
+    # Re-present raw_1 immediately (inside default 10s grace window)
+    grace_res = verify_and_rotate_refresh_token(db_session, raw_1)
+    assert grace_res.in_grace is True
+    assert grace_res.user_id == user.id
+    assert grace_res.new_raw_token is None
+
+    # Active replacement must NOT be revoked
+    db_session.refresh(row_2)
+    assert row_2.revoked_at is None
+    assert res_1.new_raw_token is not None
+
+
+def test_outside_grace_window_revokes_entire_family(db_session: Session):
+    user = _make_user(db_session, "grace-expired@example.com")
+    raw_1, row_1 = create_refresh_token(db_session, user.id)
+    res_1 = verify_and_rotate_refresh_token(db_session, raw_1)
+    db_session.refresh(row_1)
+    row_2 = db_session.query(RefreshToken).filter(RefreshToken.id == row_1.replaced_by_id).first()
+
+    # Backdate row_1.revoked_at past the 10-second grace window
+    row_1.revoked_at = datetime.now(timezone.utc) - timedelta(seconds=30)
+    db_session.commit()
+
     with pytest.raises(RefreshTokenReuseError):
         verify_and_rotate_refresh_token(db_session, raw_1)
 
-    # Entire family (including the active row_2) must now be revoked
-    db_session.refresh(row_1)
     db_session.refresh(row_2)
-    assert row_1.revoked_at is not None
     assert row_2.revoked_at is not None
 
     with pytest.raises(RefreshTokenReuseError):
-        verify_and_rotate_refresh_token(db_session, raw_2)
+        verify_and_rotate_refresh_token(db_session, res_1.new_raw_token)
+
+
+def test_logout_inside_grace_window_rejects_old_token_replay(db_session: Session):
+    user = _make_user(db_session, "grace-logout@example.com")
+    raw_1, row_1 = create_refresh_token(db_session, user.id)
+    res_1 = verify_and_rotate_refresh_token(db_session, raw_1)
+
+    # Logout revokes the replacement token inside the grace window
+    assert revoke_refresh_token(db_session, res_1.new_raw_token) is True
+
+    # Replaying old raw_1 must now be rejected (not granted grace)
+    with pytest.raises(RefreshTokenReuseError):
+        verify_and_rotate_refresh_token(db_session, raw_1)
+
+    db_session.refresh(row_1)
+    assert row_1.revoked_at is not None
+
+
+def test_replacement_expired_or_revoked_rejects_grace(db_session: Session):
+    user = _make_user(db_session, "grace-rep-expired@example.com")
+    raw_1, row_1 = create_refresh_token(db_session, user.id)
+    verify_and_rotate_refresh_token(db_session, raw_1)
+    db_session.refresh(row_1)
+    row_2 = db_session.query(RefreshToken).filter(RefreshToken.id == row_1.replaced_by_id).first()
+
+    # Force replacement to be expired while old token is still inside grace window
+    row_2.expires_at = datetime.now(timezone.utc) - timedelta(seconds=5)
+    db_session.commit()
+
+    with pytest.raises(RefreshTokenReuseError):
+        verify_and_rotate_refresh_token(db_session, raw_1)
+
+    db_session.refresh(row_2)
+    assert row_2.revoked_at is not None
 
 
 def test_deleting_user_cascades_refresh_tokens(db_session: Session):
