@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    REFRESH_GRACE_SECONDS: int = 10
 
     # Refresh-token cookie settings (prod cross-site Vercel <-> Render needs secure=True, samesite="none")
     COOKIE_SECURE: bool = False

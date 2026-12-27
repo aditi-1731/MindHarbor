@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Tuple
 from sqlalchemy.orm import Session
@@ -16,8 +17,19 @@ class RefreshTokenReuseError(InvalidRefreshTokenError):
     """Raised when a previously revoked refresh token is presented (potential theft)."""
 
 
+@dataclass(frozen=True)
+class RotationResult:
+    user_id: int
+    new_raw_token: Optional[str]
+    in_grace: bool
+
+
 def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _as_utc(dt: datetime) -> datetime:
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
 def create_refresh_token(
@@ -69,11 +81,15 @@ def revoke_refresh_token(db: Session, raw_token: str) -> bool:
     return True
 
 
-def verify_and_rotate_refresh_token(db: Session, raw_token: str) -> Tuple[str, RefreshToken]:
+def verify_and_rotate_refresh_token(db: Session, raw_token: str) -> RotationResult:
     """
-    Validate an opaque refresh token and rotate it atomically.
-    - If a revoked token is presented, revoke the entire token family (reuse detection).
-    - If valid, issue a new token in the same family and link old.replaced_by_id -> new.id.
+    Validate an opaque refresh token and rotate it atomically (row-locked).
+    Grace window applies ONLY when ALL hold:
+      1. The presented token is revoked.
+      2. replaced_by_id is not null (it was rotated, not logged out).
+      3. now - revoked_at <= REFRESH_GRACE_SECONDS.
+      4. The replacement token still exists, is not revoked, and is not expired.
+    Otherwise, presenting a revoked token revokes the entire token family.
     """
     if not raw_token:
         raise InvalidRefreshTokenError("Refresh token is missing.")
@@ -91,11 +107,29 @@ def verify_and_rotate_refresh_token(db: Session, raw_token: str) -> Tuple[str, R
     now = _utc_now()
 
     if row.revoked_at is not None:
+        revoked_at = _as_utc(row.revoked_at)
+        within_grace = (now - revoked_at) <= timedelta(seconds=settings.REFRESH_GRACE_SECONDS)
+        if row.replaced_by_id is not None and within_grace:
+            replacement = (
+                db.query(RefreshToken)
+                .filter(RefreshToken.id == row.replaced_by_id)
+                .first()
+            )
+            if (
+                replacement is not None
+                and replacement.revoked_at is None
+                and _as_utc(replacement.expires_at) > now
+            ):
+                return RotationResult(
+                    user_id=row.user_id,
+                    new_raw_token=None,
+                    in_grace=True,
+                )
+
         revoke_token_family(db, row.family_id)
         raise RefreshTokenReuseError("Refresh token reuse detected. Token family revoked.")
 
-    expires_at = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)
-    if expires_at <= now:
+    if _as_utc(row.expires_at) <= now:
         row.revoked_at = now
         db.commit()
         raise InvalidRefreshTokenError("Refresh token has expired.")
@@ -115,4 +149,8 @@ def verify_and_rotate_refresh_token(db: Session, raw_token: str) -> Tuple[str, R
     row.replaced_by_id = new_row.id
     db.commit()
     db.refresh(new_row)
-    return new_raw, new_row
+    return RotationResult(
+        user_id=row.user_id,
+        new_raw_token=new_raw,
+        in_grace=False,
+    )

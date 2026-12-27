@@ -30,9 +30,7 @@ class AccountDeleteRequest(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
-    user_id: int
-    email: str
-    full_name: Optional[str] = None
+    expires_in: int
 
 
 class UserOut(BaseModel):
