@@ -1,0 +1,32 @@
+# MindHarbor — Development Progress
+
+**Current Branch:** `week-2-auth`  
+**Last Verified:** 2026-12-27  
+
+## Week 2: Authentication and core platform
+- [x] Register endpoint — *`POST /api/v1/auth/register` via `services/auth_service.py`; returns `{access_token, token_type: "bearer", expires_in}` (15-min) and sets `HttpOnly` `refresh_token` cookie (`path=/api/v1/auth`).*
+- [x] Login endpoint — *`POST /api/v1/auth/login` via `services/auth_service.py`; identical 401 message for unknown email and wrong password, returns 15-min access token and sets `HttpOnly` `refresh_token` cookie.*
+- [x] Refresh-token rotation (HttpOnly cookie, hashed in DB) — *`POST /api/v1/auth/refresh` rotates opaque SHA-256-hashed tokens with `.with_for_update()` row lock, `RotationResult`, family reuse detection, and configurable `REFRESH_GRACE_SECONDS` (10s) grace window (verified all 4 grace scenarios).*
+- [x] Logout — *Idempotent `POST /api/v1/auth/logout` revokes presented refresh token, clears cookie with matching attributes, and returns `204`.*
+- [x] GET/PATCH/DELETE /users/me (delete cascades) — *Moved to `routers/users.py` + `services/user_service.py`; old `/auth/me` and `/auth/account` routes removed. `DELETE /users/me` requires current password and clears cookie.*
+- [~] Chat session APIs (create, list, get, delete) with ownership checks — *Endpoints exist in `routers/chat.py` filtering by `current_user.id` (404 on mismatch), plus `PATCH`; DB logic still in router (Step 5).*
+- [x] Separate test database (mindharbor_test) — *`conftest.py` validates `TEST_DATABASE_URL`, creates/drops tables per session with savepoint rollback per test.*
+- [~] HTTP auth tests — *Smoke tests added in `test_auth_step3_smoke.py`; full HTTP auth suite is Step 4.*
+- [ ] Authorization tests (user A cannot access user B's data) — *Step 4.*
+- [~] Frontend login and register connected to API — *`api.ts` updated for `/users/me` and `{access_token, token_type, expires_in}`; auth logic refactor off `localStorage` is Step 6.*
+- [~] Auth context and protected routes — *Exist from Week 1; update for in-memory access token + HttpOnly refresh cookie is Step 6.*
+- [ ] Dashboard layout — *Only `DashboardStub.tsx` placeholder exists (Step 6).*
+
+**Next up:** Step 4 — Full HTTP auth tests and cross-user authorization tests (user A cannot read/list/delete user B's sessions; missing/invalid/expired tokens return 401).
+
+---
+
+## Known issues
+- Business/DB logic in `routers/chat.py` still sits inside route handlers instead of `app/services/` (Step 5).
+- `SafetyEvent` table exists in DB (`327abc6c3072_initial_schema.py`), but `routers/chat.py` does not record `SafetyEvent` rows yet (Week 3).
+- Frontend `src/services/api.ts` still stores the access token in `localStorage` until Step 6.
+
+## Not started (later weeks)
+- **Week 3 (AI companion & safety engine):** Versioned prompt config files, DISTRESS-specific supportive prompt routing, `SafetyEvent` DB logging, Hinglish & false-positive safety patterns, session summary/token trimming, 30+ safety test scenarios, and full chat UI connected to backend. *(Note: initial `app/safety/` and `services/gemini_service.py` scaffolds exist from earlier commits and must NOT be expanded during Week 2.)*
+- **Week 4 (Wellness modules):** Full Daily Check-In UI, Mood History calendar heatmap & Recharts insights, Guided Breathing Studio, Private Journal UI, Knowledge Hub (10–15 seeded articles), Support Centre page, and Dashboard visualizations. *(Note: initial backend endpoints exist in `routers/mood.py`, `journal.py`, `checkin.py`, `resources.py`.)*
+- **Week 5 (Testing, security & deployment):** Rate limiting on auth/chat, frontend Vitest tests, data privacy review, seed script, Postman collection update, `README.md` / `docs/architecture.md` / `DEMO_SCRIPT.md`, and Render + Vercel deployment.

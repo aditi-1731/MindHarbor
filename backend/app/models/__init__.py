@@ -6,6 +6,7 @@ from app.models.chat import ChatSession, ChatMessage
 from app.models.checkin import DailyCheckIn
 from app.models.safety_event import SafetyEvent
 from app.models.article import Article
+from app.models.refresh_token import RefreshToken
 
 __all__ = [
     "Base",
@@ -17,4 +18,5 @@ __all__ = [
     "DailyCheckIn",
     "SafetyEvent",
     "Article",
+    "RefreshToken",
 ]

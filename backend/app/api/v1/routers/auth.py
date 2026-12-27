@@ -1,68 +1,104 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
+
+from app.api.v1.deps import get_current_active_user
+from app.core.cookies import REFRESH_COOKIE_NAME, clear_refresh_cookie, set_refresh_cookie
 from app.database.session import get_db
 from app.models.user import User
-from app.schemas.auth import UserRegister, UserLogin, Token, UserOut
-from app.core.security import hash_password, verify_password, create_access_token
-from app.api.v1.deps import get_current_active_user
+from app.schemas.auth import PasswordChangeRequest, Token, UserLogin, UserRegister
+from app.services.auth_service import (
+    authenticate_user,
+    build_access_token_response,
+    change_user_password,
+    register_user,
+)
+from app.services.token_service import (
+    InvalidRefreshTokenError,
+    revoke_refresh_token,
+    verify_and_rotate_refresh_token,
+)
+from app.services.user_service import export_user_data
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
 @router.post("/register", response_model=Token, status_code=status.HTTP_201_CREATED)
-def register(user_in: UserRegister, db: Session = Depends(get_db)):
-    # Check if user already exists
-    existing = db.query(User).filter(User.email == user_in.email.lower()).first()
-    if existing:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="An account with this email address already exists.",
-        )
-
-    # Hash password with Argon2
-    hashed = hash_password(user_in.password)
-    user = User(
-        email=user_in.email.lower(),
-        hashed_password=hashed,
-        full_name=user_in.full_name,
-        is_active=True,
-    )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-
-    token = create_access_token(user.id)
-    return Token(
-        access_token=token,
-        token_type="bearer",
-        user_id=user.id,
-        email=user.email,
-        full_name=user.full_name,
-    )
+def register(user_in: UserRegister, response: Response, db: Session = Depends(get_db)):
+    token_response, raw_refresh = register_user(db, user_in)
+    set_refresh_cookie(response, raw_refresh)
+    return token_response
 
 
 @router.post("/login", response_model=Token)
-def login(credentials: UserLogin, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == credentials.email.lower()).first()
-    if not user or not verify_password(credentials.password, user.hashed_password):
+def login(credentials: UserLogin, response: Response, db: Session = Depends(get_db)):
+    token_response, raw_refresh = authenticate_user(db, credentials)
+    set_refresh_cookie(response, raw_refresh)
+    return token_response
+
+
+@router.post("/refresh", response_model=Token)
+def refresh_token(
+    response: Response,
+    db: Session = Depends(get_db),
+    refresh_cookie: str | None = Cookie(default=None, alias=REFRESH_COOKIE_NAME),
+):
+    if not refresh_cookie:
+        clear_refresh_cookie(response)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password.",
-            headers={"WWW-Authenticate": "Bearer"},
+            detail="Refresh token missing.",
         )
-    if not user.is_active:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Account is deactivated.")
 
-    token = create_access_token(user.id)
-    return Token(
-        access_token=token,
-        token_type="bearer",
-        user_id=user.id,
-        email=user.email,
-        full_name=user.full_name,
-    )
+    try:
+        result = verify_and_rotate_refresh_token(db, refresh_cookie)
+    except InvalidRefreshTokenError as exc:
+        clear_refresh_cookie(response)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=str(exc),
+        )
+
+    user = db.query(User).filter(User.id == result.user_id).first()
+    if user is None or not user.is_active:
+        clear_refresh_cookie(response)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid refresh token.",
+        )
+
+    # Set replacement cookie only when a real rotation occurred (not during the grace window)
+    if not result.in_grace and result.new_raw_token is not None:
+        set_refresh_cookie(response, result.new_raw_token)
+
+    return build_access_token_response(result.user_id)
 
 
-@router.get("/me", response_model=UserOut)
-def get_me(current_user: User = Depends(get_current_active_user)):
-    return current_user
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(
+    response: Response,
+    db: Session = Depends(get_db),
+    refresh_cookie: str | None = Cookie(default=None, alias=REFRESH_COOKIE_NAME),
+):
+    if refresh_cookie:
+        revoke_refresh_token(db, refresh_cookie)
+    clear_refresh_cookie(response)
+    response.status_code = status.HTTP_204_NO_CONTENT
+    return response
+
+
+@router.post("/change-password", status_code=status.HTTP_200_OK)
+def change_password(
+    payload: PasswordChangeRequest,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+):
+    change_user_password(db, current_user, payload.current_password, payload.new_password)
+    return {"status": "ok", "message": "Password updated successfully."}
+
+
+@router.get("/export")
+def export_my_data(
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+):
+    return export_user_data(db, current_user)

@@ -1,5 +1,5 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Body, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database.session import get_db
 from app.models.user import User
@@ -7,7 +7,9 @@ from app.models.chat import ChatSession, ChatMessage
 from app.schemas.chat import (
     ChatMessageIn,
     ChatMessageOut,
+    ChatSessionCreate,
     ChatSessionOut,
+    ChatSessionRename,
     ChatResponsePayload,
 )
 from app.api.v1.deps import get_current_active_user
@@ -19,11 +21,13 @@ router = APIRouter(prefix="/chat", tags=["Reflective Companion"])
 
 @router.post("/sessions", response_model=ChatSessionOut, status_code=status.HTTP_201_CREATED)
 def create_session(
-    title: Optional[str] = "Reflective Conversation",
+    body: Optional[ChatSessionCreate] = Body(default=None),
+    title: Optional[str] = None,
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
-    session = ChatSession(user_id=current_user.id, title=title or "Reflective Conversation")
+    resolved_title = (body.title if body and body.title else None) or title or "Reflective Conversation"
+    session = ChatSession(user_id=current_user.id, title=resolved_title.strip())
     db.add(session)
     db.commit()
     db.refresh(session)
@@ -59,6 +63,44 @@ def get_session(
     if not session:
         raise HTTPException(status_code=404, detail="Conversation session not found.")
     return session
+
+
+@router.patch("/sessions/{session_id}", response_model=ChatSessionOut)
+def rename_session(
+    session_id: int,
+    payload: ChatSessionRename,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+):
+    session = (
+        db.query(ChatSession)
+        .filter(ChatSession.id == session_id, ChatSession.user_id == current_user.id)
+        .first()
+    )
+    if not session:
+        raise HTTPException(status_code=404, detail="Conversation session not found.")
+    session.title = payload.title.strip()
+    db.commit()
+    db.refresh(session)
+    return session
+
+
+@router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_session(
+    session_id: int,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+):
+    session = (
+        db.query(ChatSession)
+        .filter(ChatSession.id == session_id, ChatSession.user_id == current_user.id)
+        .first()
+    )
+    if not session:
+        raise HTTPException(status_code=404, detail="Conversation session not found.")
+    db.delete(session)
+    db.commit()
+    return None
 
 
 @router.post("/sessions/{session_id}/messages", response_model=ChatResponsePayload)

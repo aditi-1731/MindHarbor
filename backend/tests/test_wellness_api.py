@@ -1,11 +1,4 @@
-import pytest
-from fastapi.testclient import TestClient
-from app.main import app
-
-client = TestClient(app)
-
-
-def test_public_resources():
+def test_public_resources(client):
     res = client.get("/api/v1/resources/crisis")
     assert res.status_code == 200
     data = res.json()
@@ -21,8 +14,11 @@ def test_public_resources():
     assert any(ex["id"] == "box-breathing" for ex in res_ex.json())
 
 
-def test_health_check_endpoint():
-    # Calling health check endpoint
-    # In test mode without DB mock, client handles it or returns response
-    res = client.get("/api/v1/resources/crisis")
+def test_health_check_endpoint(client):
+    res = client.get("/api/v1/health")
     assert res.status_code == 200
+    data = res.json()
+    assert data["status"] == "ok"
+    assert data["app"] == "MindHarbor"
+    assert data["database"] == "connected"
+    assert "not a clinical service" in data["disclaimer"].lower()
