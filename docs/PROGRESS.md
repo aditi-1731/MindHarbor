@@ -13,17 +13,16 @@
 - [x] Separate test database (mindharbor_test) — *`conftest.py` validates `TEST_DATABASE_URL`, creates/drops tables per session with savepoint rollback per test.*
 - [x] HTTP auth tests — *Full suite in `tests/test_auth_http.py` (register, login, no password_hash leaks, access-token rejection, refresh rotation/grace/missing cookie clearing, idempotent logout, `/users/me` GET/PATCH/DELETE cascade). Fixed `/auth/refresh` dropping `Set-Cookie` when raising `HTTPException` on 401.*
 - [x] Authorization tests (user A cannot access user B's data) — *`tests/test_authorization.py` verifies 401 without token and full A-vs-B isolation across chat (create/list/get/patch/delete/messages), journal, mood, and check-in endpoints.*
-- [~] Frontend login and register connected to API — *`api.ts` updated for `/users/me` and `{access_token, token_type, expires_in}`; auth logic refactor off `localStorage` is Step 6.*
-- [~] Auth context and protected routes — *Exist from Week 1; update for in-memory access token + HttpOnly refresh cookie is Step 6.*
-- [ ] Dashboard layout — *Only `DashboardStub.tsx` placeholder exists (Step 6).*
+- [x] Frontend login and register connected to API — *Refactored `services/api.ts` (in-memory access token, `withCredentials: true`, single-flight `refreshPromise` on 401), `src/types/auth.ts`, and `LoginPage`/`RegisterPage` using `AuthContext` + RHF + Zod.*
+- [x] Auth context and protected routes — *`AuthContext` runs silent refresh on load (`isLoading` prevents login flash) and clears state on logout; `ProtectedRoute` preserves `state.from`; `GuestOnlyRoute` redirects logged-in users from `/login`/`/register` to `/app`. Vitest + RTL tests added.*
+- [ ] Dashboard layout — *Only `DashboardStub.tsx` placeholder exists (Step 6 Part B).*
 
-**Next up:** Step 6 — Frontend auth refactor (in-memory access token + HttpOnly refresh cookie, protected routes, and dashboard layout).
+**Next up:** Step 6 Part B — Responsive dashboard shell (desktop sidebar, mobile bottom nav, profile menu with Logout, Coming soon routes, welcome card with design tokens).
 
 ---
 
 ## Known issues
 - `SafetyEvent` table exists in DB (`327abc6c3072_initial_schema.py`), but `chat_service.py` does not record `SafetyEvent` rows yet (Week 3).
-- Frontend `src/services/api.ts` still stores the access token in `localStorage` until Step 6.
 
 ## Not started (later weeks)
 - **Week 3 (AI companion & safety engine):** Versioned prompt config files, DISTRESS-specific supportive prompt routing, `SafetyEvent` DB logging, Hinglish & false-positive safety patterns, session summary/token trimming, 30+ safety test scenarios, and full chat UI connected to backend. *(Note: initial `app/safety/` and `services/gemini_service.py` scaffolds exist from earlier commits and must NOT be expanded during Week 2.)*
