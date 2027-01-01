@@ -1,7 +1,7 @@
 # MindHarbor — Development Progress
 
 **Current Branch:** `week-2-auth`  
-**Last Verified:** 2026-12-27  
+**Last Verified:** 2027-01-01  
 
 ## Week 2: Authentication and core platform
 - [x] Register endpoint — *`POST /api/v1/auth/register` via `services/auth_service.py`; returns `{access_token, token_type: "bearer", expires_in}` (15-min) and sets `HttpOnly` `refresh_token` cookie (`path=/api/v1/auth`).*
@@ -11,13 +11,13 @@
 - [x] GET/PATCH/DELETE /users/me (delete cascades) — *Moved to `routers/users.py` + `services/user_service.py`; old `/auth/me` and `/auth/account` routes removed. `DELETE /users/me` requires current password and clears cookie.*
 - [~] Chat session APIs (create, list, get, delete) with ownership checks — *Endpoints exist in `routers/chat.py` filtering by `current_user.id` (404 on mismatch), plus `PATCH`; DB logic still in router (Step 5).*
 - [x] Separate test database (mindharbor_test) — *`conftest.py` validates `TEST_DATABASE_URL`, creates/drops tables per session with savepoint rollback per test.*
-- [~] HTTP auth tests — *Smoke tests added in `test_auth_step3_smoke.py`; full HTTP auth suite is Step 4.*
-- [ ] Authorization tests (user A cannot access user B's data) — *Step 4.*
+- [x] HTTP auth tests — *Full suite in `tests/test_auth_http.py` (register, login, no password_hash leaks, access-token rejection, refresh rotation/grace/missing cookie clearing, idempotent logout, `/users/me` GET/PATCH/DELETE cascade). Fixed `/auth/refresh` dropping `Set-Cookie` when raising `HTTPException` on 401.*
+- [x] Authorization tests (user A cannot access user B's data) — *`tests/test_authorization.py` verifies 401 without token and full A-vs-B isolation across chat (create/list/get/patch/delete/messages), journal, mood, and check-in endpoints.*
 - [~] Frontend login and register connected to API — *`api.ts` updated for `/users/me` and `{access_token, token_type, expires_in}`; auth logic refactor off `localStorage` is Step 6.*
 - [~] Auth context and protected routes — *Exist from Week 1; update for in-memory access token + HttpOnly refresh cookie is Step 6.*
 - [ ] Dashboard layout — *Only `DashboardStub.tsx` placeholder exists (Step 6).*
 
-**Next up:** Step 4 — Full HTTP auth tests and cross-user authorization tests (user A cannot read/list/delete user B's sessions; missing/invalid/expired tokens return 401).
+**Next up:** Step 5 — Move chat business/DB logic from `routers/chat.py` into `app/services/`.
 
 ---
 
