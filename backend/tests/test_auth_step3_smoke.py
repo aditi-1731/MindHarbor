@@ -37,20 +37,24 @@ def test_register_login_refresh_grace_and_logout_smoke(client):
     assert old_cookie
 
     # Refresh rotates and sends a new Set-Cookie header
-    ref_1 = client.post("/api/v1/auth/refresh", cookies={REFRESH_COOKIE_NAME: old_cookie})
+    client.cookies.set(REFRESH_COOKIE_NAME, old_cookie)
+    ref_1 = client.post("/api/v1/auth/refresh")
     assert ref_1.status_code == 200
     assert "set-cookie" in {k.lower() for k in ref_1.headers.keys()}
     assert ref_1.json()["expires_in"] == settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
 
     # Replaying old cookie inside grace window succeeds WITHOUT sending Set-Cookie
-    ref_grace = client.post("/api/v1/auth/refresh", cookies={REFRESH_COOKIE_NAME: old_cookie})
+    client.cookies.set(REFRESH_COOKIE_NAME, old_cookie)
+    ref_grace = client.post("/api/v1/auth/refresh")
     assert ref_grace.status_code == 200
     assert "set-cookie" not in {k.lower() for k in ref_grace.headers.keys()}
 
     # Logout is idempotent (with cookie and without cookie both return 204)
+    client.cookies.clear()
     out_1 = client.post("/api/v1/auth/logout")
     assert out_1.status_code == 204
-    out_2 = client.post("/api/v1/auth/logout", cookies={REFRESH_COOKIE_NAME: "nonexistent-token"})
+    client.cookies.set(REFRESH_COOKIE_NAME, "nonexistent-token")
+    out_2 = client.post("/api/v1/auth/logout")
     assert out_2.status_code == 204
 
 

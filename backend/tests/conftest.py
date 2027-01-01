@@ -1,11 +1,13 @@
 import os
 import pytest
+from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from app import models  # noqa: F401 - Ensure all SQLAlchemy models are registered on Base.metadata
+from app.core import security
 from app.core.config import settings
 from app.database.session import Base, get_db
 from app.main import app
@@ -79,6 +81,20 @@ def db_session():
         session.close()
         transaction.rollback()
         connection.close()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def fast_argon2_for_tests():
+    """
+    Use low-cost Argon2 parameters ONLY during pytest runs to keep tests fast.
+    Production defaults in app/core/security.py are never modified.
+    """
+    original_hasher = security.ph
+    security.ph = PasswordHasher(time_cost=1, memory_cost=1024, parallelism=1)
+    try:
+        yield
+    finally:
+        security.ph = original_hasher
 
 
 @pytest.fixture()
