@@ -9,7 +9,7 @@
 - [x] Refresh-token rotation (HttpOnly cookie, hashed in DB) — *`POST /api/v1/auth/refresh` rotates opaque SHA-256-hashed tokens with `.with_for_update()` row lock, `RotationResult`, family reuse detection, and configurable `REFRESH_GRACE_SECONDS` (10s) grace window (verified all 4 grace scenarios).*
 - [x] Logout — *Idempotent `POST /api/v1/auth/logout` revokes presented refresh token, clears cookie with matching attributes, and returns `204`.*
 - [x] GET/PATCH/DELETE /users/me (delete cascades) — *Moved to `routers/users.py` + `services/user_service.py`; old `/auth/me` and `/auth/account` routes removed. `DELETE /users/me` requires current password and clears cookie.*
-- [~] Chat session APIs (create, list, get, delete) with ownership checks — *Endpoints exist in `routers/chat.py` filtering by `current_user.id` (404 on mismatch), plus `PATCH`; DB logic still in router (Step 5).*
+- [x] Chat session APIs (create, list, get, delete) with ownership checks — *Refactored into `services/chat_service.py` with `get_owned_session` helper (identical `NotFoundError`/404 for missing or foreign sessions), `limit`/`offset` pagination (max 50, newest-first), and thin HTTP-only `routers/chat.py`.*
 - [x] Separate test database (mindharbor_test) — *`conftest.py` validates `TEST_DATABASE_URL`, creates/drops tables per session with savepoint rollback per test.*
 - [x] HTTP auth tests — *Full suite in `tests/test_auth_http.py` (register, login, no password_hash leaks, access-token rejection, refresh rotation/grace/missing cookie clearing, idempotent logout, `/users/me` GET/PATCH/DELETE cascade). Fixed `/auth/refresh` dropping `Set-Cookie` when raising `HTTPException` on 401.*
 - [x] Authorization tests (user A cannot access user B's data) — *`tests/test_authorization.py` verifies 401 without token and full A-vs-B isolation across chat (create/list/get/patch/delete/messages), journal, mood, and check-in endpoints.*
@@ -17,13 +17,12 @@
 - [~] Auth context and protected routes — *Exist from Week 1; update for in-memory access token + HttpOnly refresh cookie is Step 6.*
 - [ ] Dashboard layout — *Only `DashboardStub.tsx` placeholder exists (Step 6).*
 
-**Next up:** Step 5 — Move chat business/DB logic from `routers/chat.py` into `app/services/`.
+**Next up:** Step 6 — Frontend auth refactor (in-memory access token + HttpOnly refresh cookie, protected routes, and dashboard layout).
 
 ---
 
 ## Known issues
-- Business/DB logic in `routers/chat.py` still sits inside route handlers instead of `app/services/` (Step 5).
-- `SafetyEvent` table exists in DB (`327abc6c3072_initial_schema.py`), but `routers/chat.py` does not record `SafetyEvent` rows yet (Week 3).
+- `SafetyEvent` table exists in DB (`327abc6c3072_initial_schema.py`), but `chat_service.py` does not record `SafetyEvent` rows yet (Week 3).
 - Frontend `src/services/api.ts` still stores the access token in `localStorage` until Step 6.
 
 ## Not started (later weeks)
