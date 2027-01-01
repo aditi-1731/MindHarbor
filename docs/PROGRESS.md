@@ -15,9 +15,9 @@
 - [x] Authorization tests (user A cannot access user B's data) — *`tests/test_authorization.py` verifies 401 without token and full A-vs-B isolation across chat (create/list/get/patch/delete/messages), journal, mood, and check-in endpoints.*
 - [x] Frontend login and register connected to API — *Refactored `services/api.ts` (in-memory access token, `withCredentials: true`, single-flight `refreshPromise` on 401), `src/types/auth.ts`, and `LoginPage`/`RegisterPage` using `AuthContext` + RHF + Zod.*
 - [x] Auth context and protected routes — *`AuthContext` runs silent refresh on load (`isLoading` prevents login flash) and clears state on logout; `ProtectedRoute` preserves `state.from`; `GuestOnlyRoute` redirects logged-in users from `/login`/`/register` to `/app`. Vitest + RTL tests added.*
-- [ ] Dashboard layout — *Only `DashboardStub.tsx` placeholder exists (Step 6 Part B).*
+- [x] Dashboard layout — *Responsive `DashboardLayout` shell (single nested layout route: persistent desktop sidebar, compact 360px-safe mobile bottom nav, 6 items with `aria-current="page"`, profile menu with Logout, non-clinical disclaimer link), `OverviewPage` welcome card, and `ComingSoonPage` routes; Vitest shell test added.*
 
-**Next up:** Step 6 Part B — Responsive dashboard shell (desktop sidebar, mobile bottom nav, profile menu with Logout, Coming soon routes, welcome card with design tokens).
+**Next up:** Week 2 complete — proceed to Week 3 (AI companion & safety engine: versioned prompts, DISTRESS routing, `SafetyEvent` logging, Hinglish patterns, and full chat UI).
 
 ---
 
