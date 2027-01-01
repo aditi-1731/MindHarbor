@@ -1,6 +1,6 @@
 # MindHarbor — Development Progress
 
-**Current Branch:** `week-2-auth`  
+**Current Branch:** `week-3-ai-safety`  
 **Last Verified:** 2027-01-01  
 
 ## Week 2: Authentication and core platform
@@ -17,7 +17,14 @@
 - [x] Auth context and protected routes — *`AuthContext` runs silent refresh on load (`isLoading` prevents login flash) and clears state on logout; `ProtectedRoute` preserves `state.from`; `GuestOnlyRoute` redirects logged-in users from `/login`/`/register` to `/app`. Vitest + RTL tests added.*
 - [x] Dashboard layout — *Responsive `DashboardLayout` shell (single nested layout route: persistent desktop sidebar, compact 360px-safe mobile bottom nav, 6 items with `aria-current="page"`, profile menu with Logout, non-clinical disclaimer link), `OverviewPage` welcome card, and `ComingSoonPage` routes; Vitest shell test added.*
 
-**Next up:** Week 2 complete — proceed to Week 3 (AI companion & safety engine: versioned prompts, DISTRESS routing, `SafetyEvent` logging, Hinglish patterns, and full chat UI).
+**Next up:** Week 3 Step 1 — Safety evaluation dataset (`backend/tests/safety/*.json`) and evaluation harness (`backend/scripts/eval_safety.py`).
+
+## Week 3: AI companion and safety engine
+- [ ] Safety evaluation dataset and harness (`backend/tests/safety/*.json`, `backend/scripts/eval_safety.py`, `docs/safety-eval-report.md`, `docs/safety-design.md` Limitations)
+- [ ] Safety engine fixes (based on baseline evaluation findings)
+- [ ] Gemini client, versioned prompt manager, and context manager
+- [ ] Chat message endpoint wired with safety policy, `SafetyEvent` logging, and Gemini
+- [ ] Chat UI connected to backend
 
 ---
 
