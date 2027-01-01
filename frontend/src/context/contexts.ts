@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { UserProfile } from "../services/api";
+import type { UserProfile } from "../types";
 
 export type Theme = "light" | "dark";
 
@@ -37,7 +37,7 @@ export interface AuthContextValue {
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, fullName?: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 

@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Cookie, Depends, Response, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import get_current_active_user
@@ -36,6 +37,16 @@ def login(credentials: UserLogin, response: Response, db: Session = Depends(get_
     return token_response
 
 
+def _unauthorized_and_clear_cookie(detail: str) -> JSONResponse:
+    """Return a 401 JSONResponse with the refresh cookie cleared (raising HTTPException drops response headers)."""
+    error_response = JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        content={"detail": detail},
+    )
+    clear_refresh_cookie(error_response)
+    return error_response
+
+
 @router.post("/refresh", response_model=Token)
 def refresh_token(
     response: Response,
@@ -43,28 +54,16 @@ def refresh_token(
     refresh_cookie: str | None = Cookie(default=None, alias=REFRESH_COOKIE_NAME),
 ):
     if not refresh_cookie:
-        clear_refresh_cookie(response)
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Refresh token missing.",
-        )
+        return _unauthorized_and_clear_cookie("Refresh token missing.")
 
     try:
         result = verify_and_rotate_refresh_token(db, refresh_cookie)
     except InvalidRefreshTokenError as exc:
-        clear_refresh_cookie(response)
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=str(exc),
-        )
+        return _unauthorized_and_clear_cookie(str(exc))
 
     user = db.query(User).filter(User.id == result.user_id).first()
     if user is None or not user.is_active:
-        clear_refresh_cookie(response)
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid refresh token.",
-        )
+        return _unauthorized_and_clear_cookie("Invalid refresh token.")
 
     # Set replacement cookie only when a real rotation occurred (not during the grace window)
     if not result.in_grace and result.new_raw_token is not None:
