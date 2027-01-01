@@ -1,72 +1,94 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { authApi, TOKEN_STORAGE_KEY, type UserProfile } from "../services/api";
+import {
+  authApi,
+  clearAccessToken,
+  refreshAccessToken,
+  setAccessToken,
+  setAuthFailureHandler,
+} from "../services/api";
+import type { UserProfile } from "../types";
 import { AuthContext } from "./contexts";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(() =>
-    Boolean(localStorage.getItem(TOKEN_STORAGE_KEY))
-  );
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const refreshUser = useCallback(async () => {
-    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
-    if (!token) {
-      setUser(null);
-      setIsLoading(false);
-      return;
-    }
     try {
       const res = await authApi.me();
       setUser(res.data);
     } catch {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      clearAccessToken();
       setUser(null);
-    } finally {
-      setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
-    if (!token) return;
+    setAuthFailureHandler(() => {
+      clearAccessToken();
+      setUser(null);
+      if (window.location.pathname !== "/login") {
+        window.location.replace("/login");
+      }
+    });
+    return () => {
+      setAuthFailureHandler(null);
+    };
+  }, []);
+
+  useEffect(() => {
     let active = true;
-    authApi
-      .me()
-      .then((res) => {
+
+    async function restoreSession() {
+      try {
+        await refreshAccessToken();
+        const res = await authApi.me();
         if (active) setUser(res.data);
-      })
-      .catch(() => {
-        localStorage.removeItem(TOKEN_STORAGE_KEY);
+      } catch {
+        clearAccessToken();
         if (active) setUser(null);
-      })
-      .finally(() => {
+      } finally {
         if (active) setIsLoading(false);
-      });
+      }
+    }
+
+    restoreSession();
     return () => {
       active = false;
     };
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string) => {
     const res = await authApi.login({ email, password });
-    localStorage.setItem(TOKEN_STORAGE_KEY, res.data.access_token);
-    await refreshUser();
-  };
+    setAccessToken(res.data.access_token);
+    const meRes = await authApi.me();
+    setUser(meRes.data);
+  }, []);
 
-  const register = async (email: string, password: string, fullName?: string) => {
-    const res = await authApi.register({
-      email,
-      password,
-      full_name: fullName || undefined,
-    });
-    localStorage.setItem(TOKEN_STORAGE_KEY, res.data.access_token);
-    await refreshUser();
-  };
+  const register = useCallback(
+    async (email: string, password: string, fullName?: string) => {
+      const res = await authApi.register({
+        email,
+        password,
+        full_name: fullName || undefined,
+      });
+      setAccessToken(res.data.access_token);
+      const meRes = await authApi.me();
+      setUser(meRes.data);
+    },
+    []
+  );
 
-  const logout = () => {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
-    setUser(null);
-  };
+  const logout = useCallback(async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      // Clear local auth state even if the network logout call fails.
+    } finally {
+      clearAccessToken();
+      setUser(null);
+    }
+  }, []);
 
   return (
     <AuthContext.Provider

@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { PublicLayout } from "./components/PublicLayout";
-import { ProtectedRoute } from "./components/ProtectedRoute";
+import { GuestOnlyRoute, ProtectedRoute } from "./components/ProtectedRoute";
 import { Skeleton } from "./components/ui/Badge";
 
 const LandingPage = lazy(() => import("./pages/LandingPage"));
@@ -27,8 +27,10 @@ export default function App() {
         <Route element={<PublicLayout />}>
           <Route path="/" element={<LandingPage />} />
           <Route path="/about-safety" element={<AboutSafetyPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+          <Route element={<GuestOnlyRoute />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+          </Route>
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         </Route>
 
